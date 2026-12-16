@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Skyward Relic 3D: Celestial Runner</title>
+    <meta
+      name="description"
+      content="A third-person 3D action-platformer set high above a sea of glowing clouds among floating sky-ruins."
+    />
+    <meta property="og:title" content="Skyward Relic 3D: Celestial Runner" />
+    <meta
+      property="og:description"
+      content="A third-person 3D action-platformer set high above a sea of glowing clouds among floating sky-ruins."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <style>
+      :root {
+        --bg-panel: rgba(11, 16, 29, 0.78);
+        --bg-panel-strong: rgba(11, 16, 29, 0.92);
+        --border-subtle: rgba(255, 255, 255, 0.14);
+        --text-primary: #f8fafc;
+        --text-muted: #94a3b8;
+        --accent-gold: #f59e0b;
+        --accent-cyan: #22d3ee;
+        --accent-crimson: #ef4444;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b101d;
+        color: var(--text-primary);
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+
+      #game-canvas-mount {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+
+      #game-canvas-mount canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .hud-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .interactive {
+        pointer-events: auto;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .display-font {
+        font-family: 'Chakra Petch', system-ui, sans-serif;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top HUD */
+      .hud-top {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .hud-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 10px 16px;
+      }
+
+      .hud-left {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 185px;
+      }
+
+      .hearts-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 1.15rem;
+        line-height: 1;
+      }
+
+      .heart-icon {
+        color: #f43f5e;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .heart-icon.lost {
+        color: #475569;
+        opacity: 0.38;
+        transform: scale(0.88);
+      }
+
+      .realm-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      /* Portal Progress Bar */
+      .hud-center {
+        flex: 1;
+        max-width: 340px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .progress-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan));
+        border-radius: 999px;
+        transition: width 0.1s linear;
+      }
+
+      /* Top Right Score & Buttons */
+      .hud-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .score-box {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+
+      .score-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .combo-text {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--accent-gold);
+      }
+
+      .icon-btn {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-primary);
+        border-radius: 10px;
+        min-width: 42px;
+        height: 42px;
+        padding: 0 14px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .icon-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.96);
+      }
+
+      .icon-btn:focus-visible,
+      .btn-primary:focus-visible,
+      .btn-secondary:focus-visible,
+      .realm-btn:focus-visible {
+        outline: 2px solid var(--accent-cyan);
+        outline-offset: 2px;
+      }
+
+      /* Corner Mute Button (Always visible on Start/End/HUD) */
+      .corner-mute-wrap {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 30;
+        pointer-events: auto;
+      }
+
+      /* Bottom Dash Bar */
+      .hud-bottom {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(280px, 72vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dash-header {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .dash-track {
+        width: 100%;
+        height: 9px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid var(--border-subtle);
+      }
+
+      .dash-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #06b6d4, #67e8f9);
+        border-radius: 999px;
+        transition: width 0.08s linear;
+      }
+
+      .dash-fill.charging {
+        background: rgba(148, 163, 184, 0.65);
+      }
+
+      /* Fullscreen Overlays (Start / Pause / End) */
+      .screen-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(7, 10, 18, 0.42);
+        pointer-events: auto;
+      }
+
+      .screen-overlay.start-backdrop {
+        background: linear-gradient(
+          to top,
+          rgba(7, 10, 18, 0.72) 0%,
+          rgba(7, 10, 18, 0.28) 55%,
+          rgba(7, 10, 18, 0.48) 100%
+        );
+      }
+
+      .modal-panel {
+        width: min(560px, 100%);
+        background: var(--bg-panel-strong);
+        border: 1px solid var(--border-subtle);
+        border-radius: 18px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 20px;
+      }
+
+      .title-kicker {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--accent-gold);
+        letter-spacing: 0.04em;
+      }
+
+      .game-title {
+        font-size: clamp(2rem, 4.5vw, 3rem);
+        line-height: 1.08;
+        font-weight: 700;
+        text-wrap: balance;
+      }
+
+      .game-motto {
+        font-size: 0.98rem;
+        line-height: 1.55;
+        color: var(--text-muted);
+        max-width: 44ch;
+      }
+
+      .realm-selector {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .realm-btn {
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 10px 8px;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .realm-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .realm-btn.active {
+        background: rgba(245, 158, 11, 0.18);
+        border-color: rgba(245, 158, 11, 0.55);
+        color: #fef3c7;
+      }
+
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #f59e0b, #ea580c);
+        color: #0b101d;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 28px;
+        font-family: 'Chakra Petch', system-ui, sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.14s ease, filter 0.14s ease;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.09);
+        color: var(--text-primary);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 12px 24px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.14s ease;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .controls-hint {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      /* Stats Summary Grid */
+      .stats-grid {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        padding: 16px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .stat-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .stat-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      /* Mobile / Tablet Touch Controls */
+      .touch-controls {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        pointer-events: none;
+        display: none;
+      }
+
+      body.touch-enabled .touch-controls.active {
+        display: block;
+      }
+
+      .touch-cluster-left {
+        position: absolute;
+        bottom: 24px;
+        left: 20px;
+        display: flex;
+        gap: 12px;
+        pointer-events: auto;
+      }
+
+      .touch-cluster-right {
+        position: absolute;
+        bottom: 24px;
+        right: 20px;
+        display: flex;
+        gap: 12px;
+        pointer-events: auto;
+      }
+
+      .touch-btn {
+        min-width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        background: rgba(11, 16, 29, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: var(--text-primary);
+        font-family: 'Chakra Petch', system-ui, sans-serif;
+        font-size: 1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+      }
+
+      .touch-btn.action-jump {
+        min-width: 78px;
+        height: 78px;
+        border-color: rgba(245, 158, 11, 0.55);
+        background: rgba(245, 158, 11, 0.22);
+      }
+
+      .touch-btn.action-dash {
+        min-width: 72px;
+        height: 72px;
+        border-color: rgba(34, 211, 238, 0.55);
+        background: rgba(34, 211, 238, 0.22);
+      }
+
+      .touch-btn.pressed {
+        transform: scale(0.93);
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      /* Context Lost Banner */
+      .context-banner {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 40;
+        background: #7f1d1d;
+        border: 1px solid #f87171;
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 768px) {
+        .hud-top {
+          top: 10px;
+          left: 10px;
+          right: 10px;
+          gap: 8px;
+        }
+        .hud-card {
+          padding: 8px 12px;
+        }
+        .hud-left {
+          min-width: 130px;
+        }
+        .hud-center {
+          display: none;
+        }
+        .realm-selector {
+          grid-template-columns: 1fr;
+        }
+        .hud-bottom {
+          bottom: 108px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-canvas-mount" aria-label="Skyward Relic 3D Viewport"></div>
+
+    <!-- Always-Accessible Single Corner Mute Toggle -->
+    <div class="corner-mute-wrap" id="global-mute-wrap">
+      <button
+        id="btn-mute"
+        class="icon-btn"
+        type="button"
+        aria-label="Toggle sound mute"
+      >
+        Sound On
+      </button>
+    </div>
+
+    <!-- In-Game Translucent HUD -->
+    <div id="hud-root" class="hud-layer hidden">
+      <div class="hud-top">
+        <div class="hud-card hud-left">
+          <div class="hearts-row" id="hud-hearts" aria-label="Shield hearts">
+            <span class="heart-icon">♥</span>
+            <span class="heart-icon">♥</span>
+            <span class="heart-icon">♥</span>
+          </div>
+          <div class="realm-label" id="hud-realm-name">Sunlit Archipelago</div>
+        </div>
+
+        <div class="hud-card hud-center">
+          <div class="progress-label" id="hud-progress-label">
+            Ascension Portal · 0%
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-right" style="margin-right: 112px">
+          <div class="hud-card score-box">
+            <span class="score-value display-font tabular" id="hud-score">0</span>
+            <span class="combo-text display-font tabular" id="hud-combo">x1</span>
+          </div>
+          <button
+            id="btn-pause"
+            class="icon-btn interactive"
+            type="button"
+            aria-label="Pause game"
+          >
+            Pause
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="dash-header">
+          <span>Energy Dash</span>
+          <span id="hud-dash-status" class="tabular">Ready</span>
+        </div>
+        <div class="dash-track">
+          <div class="dash-fill" id="hud-dash-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Ergonomic Touch Overlay -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-cluster-left">
+        <button id="touch-left" class="touch-btn" type="button" aria-label="Steer Left">
+          ◀
+        </button>
+        <button id="touch-right" class="touch-btn" type="button" aria-label="Steer Right">
+          ▶
+        </button>
+      </div>
+      <div class="touch-cluster-right">
+        <button id="touch-dash" class="touch-btn action-dash" type="button">
+          DASH
+        </button>
+        <button id="touch-jump" class="touch-btn action-jump" type="button">
+          JUMP
+        </button>
+      </div>
+    </div>
+
+    <!-- Start / Title Screen Overlay -->
+    <div id="screen-start" class="screen-overlay start-backdrop">
+      <div class="modal-panel">
+        <div class="title-kicker">Celestial Runner</div>
+        <h1 class="game-title display-font">Skyward Relic 3D</h1>
+        <p class="game-motto">
+          Momentum, spatial awareness, and bold leaps will carry you across any abyss.
+        </p>
+
+        <div class="realm-selector" role="group" aria-label="Select Realm">
+          <button class="realm-btn active" data-realm="0" type="button">
+            1. Sunlit Archipelago
+          </button>
+          <button class="realm-btn" data-realm="1" type="button">
+            2. Shattered Foundry
+          </button>
+          <button class="realm-btn" data-realm="2" type="button">
+            3. Obsidian Citadel
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-play" class="btn-primary" type="button">
+            Play Realm
+          </button>
+        </div>
+
+        <p class="controls-hint">
+          A / D or Arrows to steer · W / S to sprint or brake · Space to Jump &amp; Double Jump · Shift or E to Energy Dash · P to Pause
+        </p>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="screen-overlay hidden">
+      <div class="modal-panel">
+        <div class="title-kicker" id="pause-realm-name">Sunlit Archipelago</div>
+        <h2 class="game-title display-font">Paused</h2>
+        <div class="btn-row">
+          <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">
+            Restart Realm
+          </button>
+          <button id="btn-pause-menu" class="btn-secondary" type="button">
+            Realm Select
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete / Victory / Game Over Overlay -->
+    <div id="screen-end" class="screen-overlay hidden">
+      <div class="modal-panel">
+        <div class="title-kicker" id="end-kicker">Realm Complete</div>
+        <h2 class="game-title display-font" id="end-title">Portal Ignited</h2>
+        <p class="game-motto" id="end-subtitle">
+          You carried momentum across the sky-ruins and ignited the Ascension Portal.
+        </p>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Score</span>
+            <span class="stat-value display-font tabular" id="stat-score">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Relics</span>
+            <span class="stat-value display-font tabular" id="stat-relics">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Max Combo</span>
+            <span class="stat-value display-font tabular" id="stat-combo">x1</span>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-next-realm" class="btn-primary" type="button">
+            Next Realm
+          </button>
+          <button id="btn-end-restart" class="btn-secondary" type="button">
+            Restart
+          </button>
+          <button id="btn-end-menu" class="btn-secondary" type="button">
+            Realm Select
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="context-lost-banner" class="context-banner hidden">
+      WebGL graphics context interrupted—attempting automatic recovery.
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
